@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><link rel="manifest" href="manifest.json">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta charset="UTF-8">
+    <title>Spider-Stickman</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #1a1a1a; }
+        canvas { display: block; background: #222; }
+    </style>
+</head>
+<body>
+    <canvas id="game"></canvas>
+
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let x = 100, y = 100;      // Posição do Stickman
+        let vx = 0, vy = 0;        // Velocidade
+        let gravity = 0.5;         // Gravidade
+        let tetherX, tetherY;      // Onde a teia prendeu
+        let isSwinging = false;    // Se está lançando teia
+
+        function update() {
+            // Se não estiver balançando, a gravidade puxa pra baixo
+            if (!isSwinging) {
+                vy += gravity;
+                x += vx;
+                y += vy;
+                vx *= 0.99; // Atrito do ar
+            } else {
+                // Lógica simples de balanço (Puxa o boneco para o ponto da teia)
+                let dx = tetherX - x;
+                let dy = tetherY - y;
+                let angle = Math.atan2(dy, dx);
+                
+                vx += Math.cos(angle) * 1.5;
+                vy += Math.sin(angle) * 1.5;
+                
+                x += vx;
+                y += vy;
+                vx *= 0.95; // Resistência na teia
+                vy *= 0.95;
+            }
+
+            // Colisão com o chão
+            if (y > canvas.height - 50) {
+                y = canvas.height - 50;
+                vy = 0;
+            }
+
+            draw();
+            requestAnimationFrame(update);
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Desenha o chão
+            ctx.fillStyle = "#444";
+            ctx.fillRect(0, canvas.height - 50, canvas.width, 50);
+
+            // Desenha a Teia
+            if (isSwinging) {
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(tetherX, tetherY);
+                ctx.strokeStyle = "white";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            // Desenha o Stickman (Estilo Aranha)
+            ctx.strokeStyle = "red";
+            ctx.lineWidth = 4;
+            
+            // Cabeça
+            ctx.beginPath();
+            ctx.arc(x, y - 30, 10, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            // Corpo
+            ctx.beginPath();
+            ctx.moveTo(x, y - 20);
+            ctx.lineTo(x, y);
+            
+            // Braço (lançando a teia)
+            ctx.moveTo(x, y - 15);
+            ctx.lineTo(isSwinging ? tetherX : x + 20, isSwinging ? tetherY : y - 30);
+            
+            // Pernas
+            ctx.moveTo(x, y);
+            ctx.lineTo(x - 10, y + 20);
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + 10, y + 20);
+            ctx.stroke();
+        }
+
+        // Controles de Mouse
+        window.onmousedown = (e) => {
+            tetherX = e.clientX;
+            tetherY = e.clientY;
+            isSwinging = true;
+        };
+
+        window.onmouseup = () => {
+            isSwinging = false;
+        };
+
+        update();
+    </script> // Suporte para Touch (Celular)
+window.ontouchstart = (e) => {
+    tetherX = e.touches[0].clientX;
+    tetherY = e.touches[0].clientY;
+    isSwinging = true;
+    e.preventDefault(); // Impede a tela de subir/descer ao jogar
+};
+
+window.ontouchend = () => {
+    isSwinging = false;
+};
+</body>
+</html>
